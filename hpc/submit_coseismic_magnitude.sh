@@ -27,6 +27,13 @@ export EQSL_PROJECT_DIR="${PROJECT_DIR}"
 export EQSL_WORKSPACE="${WORKSPACE}"
 export REGION_CONFIG OUTPUT_ROOT
 
+# Resolve and validate every configured production DEM before creating a Slurm
+# dependency chain. Suppress the launcher command listing on a successful check.
+"${PYTHON_BIN}" "${LAUNCHER}" \
+  --output-root "${OUTPUT_ROOT}" \
+  --region-config "${REGION_CONFIG}" \
+  --dry-run >/dev/null
+
 if [[ -z "${ARRAY_RANGE:-}" ]]; then
   region_count=$("${PYTHON_BIN}" -c \
     'import json,sys; print(len(json.load(open(sys.argv[1]))))' \

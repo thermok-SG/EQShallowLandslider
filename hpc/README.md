@@ -148,12 +148,18 @@ uses both full Gorkha domains, four failed-material cohesion levels, four PGA
 levels, the required KDE splitter, and three postseismic monsoons. It does not
 crop either DEM.
 
-The subregion inputs live together under the main checkout:
+The tracked subregion DEMs live under the main checkout:
+
+```text
+input_data/dem/
+├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
+└── SRTMGL1_27.799999999999997_85.8_27.96_86.0.asc
+```
+
+The tracked comparison tables live under the main checkout:
 
 ```text
 input_data/nepal/
-├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
-├── SRTMGL1_27.81_85.81_27.95_85.99.asc
 ├── measuredLandslides_all.csv
 ├── measuredLandslides_all_ZonalStats.csv
 ├── Roback2017_ZonalStats_east.csv
@@ -161,9 +167,12 @@ input_data/nepal/
 └── Jones2021_LS_ASM_DEMZoneClip.csv
 ```
 
-The preparation job creates or validates `input_data/nepal/measured_data.pkl`.
-The separate DEMs under `hpc/workspace/input_data/dem/` belong to the
-full-Nepal workflows and are not used by this subregion experiment.
+The KDE bundle is machine-local data at
+`hpc/workspace/input_data/nepal/measured_data.pkl` (normally in the
+`EQShallowLandslider_HPC` workspace). The preparation job reuses and validates
+that bundle when it exists, and reconstructs it from the tracked CSVs only when
+it is absent. The separate DEMs under `hpc/workspace/input_data/dem/` belong to
+the full-Nepal workflows and are not used by this subregion experiment.
 The tracked region configuration is
 `hpc/configs/coseismic_magnitude_regions.json`. Both regional Roback tables
 are enabled; the common Jones and mapped-population files supply the

@@ -20,6 +20,9 @@ WORKSPACE="${EQSL_WORKSPACE:-${PROJECT_DIR}/hpc/workspace}"
 REGION_CONFIG="${REGION_CONFIG:-${PROJECT_DIR}/hpc/configs/coseismic_magnitude_regions.json}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${WORKSPACE}/runs/coseismic_magnitude/factorial}"
 
+# Do not let an interactive shell's active Conda markers confuse the module's
+# batch-shell initialization.
+unset CONDA_PREFIX CONDA_DEFAULT_ENV CONDA_PROMPT_MODIFIER CONDA_SHLVL
 module load conda
 conda activate "${CONDA_ENV}"
 
@@ -34,7 +37,7 @@ python -u "${PROJECT_DIR}/hpc/prepare_coseismic_kde.py" \
   --project-root "${PROJECT_DIR}" \
   --inventory "${PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv" \
   --zonal-stats "${PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv" \
-  --bundle "${PROJECT_DIR}/input_data/nepal/measured_data.pkl"
+  --bundle "${WORKSPACE}/input_data/nepal/measured_data.pkl"
 
 python -u "${PROJECT_DIR}/hpc/coseismic_magnitude/run_coseismic_magnitude_experiment.py" \
   --output-root "${OUTPUT_ROOT}" \
