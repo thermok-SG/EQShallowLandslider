@@ -148,18 +148,12 @@ uses both full Gorkha domains, four failed-material cohesion levels, four PGA
 levels, the required KDE splitter, and three postseismic monsoons. It does not
 crop either DEM.
 
-The workspace must contain the two untracked DEMs:
-
-```text
-hpc/workspace/input_data/dem/
-├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
-└── SRTMGL1_27.81_85.81_27.95_85.99.asc
-```
-
-The regional observations are tracked with the main repository:
+The subregion inputs live together under the main checkout:
 
 ```text
 input_data/nepal/
+├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
+├── SRTMGL1_27.81_85.81_27.95_85.99.asc
 ├── measuredLandslides_all.csv
 ├── measuredLandslides_all_ZonalStats.csv
 ├── Roback2017_ZonalStats_east.csv
@@ -167,8 +161,9 @@ input_data/nepal/
 └── Jones2021_LS_ASM_DEMZoneClip.csv
 ```
 
-The preparation job creates `measured_data.pkl` under
-`hpc/workspace/input_data/nepal/`.
+The preparation job creates or validates `input_data/nepal/measured_data.pkl`.
+The separate DEMs under `hpc/workspace/input_data/dem/` belong to the
+full-Nepal workflows and are not used by this subregion experiment.
 The tracked region configuration is
 `hpc/configs/coseismic_magnitude_regions.json`. Both regional Roback tables
 are enabled; the common Jones and mapped-population files supply the
@@ -185,9 +180,8 @@ uses two model jobs. Each regional job runs its 16 cohesion-by-PGA branches
 sequentially, and a dependent job collates both regions after they finish. It
 writes model output
 to `hpc/workspace/runs/coseismic_magnitude/factorial/` and scheduler logs to
-`hpc/workspace/logs/coseismic_magnitude/`. Override the sibling research
-checkout, workspace, region file, or concurrency without editing an SBATCH
-file:
+`hpc/workspace/logs/coseismic_magnitude/`. Override the workspace, region file,
+or concurrency without editing an SBATCH file:
 
 ```bash
 EQSL_WORKSPACE=/scratch/$USER/EQShallowLandslider_data \

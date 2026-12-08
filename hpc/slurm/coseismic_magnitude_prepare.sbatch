@@ -34,7 +34,7 @@ python -u "${PROJECT_DIR}/hpc/prepare_coseismic_kde.py" \
   --project-root "${PROJECT_DIR}" \
   --inventory "${PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv" \
   --zonal-stats "${PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv" \
-  --bundle "${WORKSPACE}/input_data/nepal/measured_data.pkl"
+  --bundle "${PROJECT_DIR}/input_data/nepal/measured_data.pkl"
 
 python -u "${PROJECT_DIR}/hpc/coseismic_magnitude/run_coseismic_magnitude_experiment.py" \
   --output-root "${OUTPUT_ROOT}" \
