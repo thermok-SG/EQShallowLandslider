@@ -23,7 +23,8 @@ mkdir -p \
   "${DATA_ROOT}/input_data/japan" \
   "${DATA_ROOT}/input_data/nz" \
   "${DATA_ROOT}/runs" \
-  "${DATA_ROOT}/analysis_output"
+  "${DATA_ROOT}/analysis_output" \
+  "${DATA_ROOT}/logs/coseismic_magnitude"
 
 if [[ -L "${SCRIPT_DIR}/workspace" ]]; then
   current_target="$(readlink "${SCRIPT_DIR}/workspace")"

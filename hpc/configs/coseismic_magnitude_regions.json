@@ -1,0 +1,42 @@
+{
+  "western_gorkha": {
+    "label": "Western Gorkha",
+    "dem": "${EQSL_WORKSPACE}/input_data/dem/SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc",
+    "soil_depth_distribution": "elevation",
+    "horizontal_pga_g": 0.5,
+    "vertical_pga_g": 0.2,
+    "grid_spacing_m": 30.0,
+    "observed_comparison": true,
+    "inventory": {
+      "kde_bundle": "${EQSL_WORKSPACE}/input_data/nepal/measured_data.pkl",
+      "kde_inventory": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all.csv",
+      "kde_zonal_stats": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
+      "coseismic_inventory": "${EQSL_WORKSPACE}/input_data/nepal/Roback2017_ZonalStats_west.csv",
+      "postseismic_inventory": "${EQSL_WORKSPACE}/input_data/nepal/Jones2021_LS_ASM_DEMZoneClip.csv",
+      "mapped_inventory": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all.csv",
+      "mapped_zonal_stats": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
+      "mapped_coseismic_name": "Roback2017_Gorkha",
+      "mapped_postseismic_name": "Jones2021_ASM"
+    }
+  },
+  "eastern_gorkha": {
+    "label": "Eastern Gorkha",
+    "dem": "${EQSL_WORKSPACE}/input_data/dem/SRTMGL1_27.81_85.81_27.95_85.99.asc",
+    "soil_depth_distribution": "curvature",
+    "horizontal_pga_g": 0.5,
+    "vertical_pga_g": 0.2,
+    "grid_spacing_m": 30.0,
+    "observed_comparison": true,
+    "inventory": {
+      "kde_bundle": "${EQSL_WORKSPACE}/input_data/nepal/measured_data.pkl",
+      "kde_inventory": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all.csv",
+      "kde_zonal_stats": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
+      "coseismic_inventory": "${EQSL_WORKSPACE}/input_data/nepal/Roback2017_ZonalStats_east.csv",
+      "postseismic_inventory": "${EQSL_WORKSPACE}/input_data/nepal/Jones2021_LS_ASM_DEMZoneClip.csv",
+      "mapped_inventory": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all.csv",
+      "mapped_zonal_stats": "${EQSL_WORKSPACE}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
+      "mapped_coseismic_name": "Roback2017_Gorkha",
+      "mapped_postseismic_name": "Jones2021_ASM"
+    }
+  }
+}

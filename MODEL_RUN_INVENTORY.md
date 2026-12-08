@@ -8,6 +8,11 @@ This document records the model combinations for which local output evidence exi
 - `EQShallowLandslider_HPC/runs` (used where complete run artifacts remain locally)
 - `EQShallowLandslider` (checked for outputs and configuration context)
 
+`EQShallowLandslider_HPC` is the data workspace targeted by the ignored
+`EQShallowLandslider/hpc/workspace` symlink. Any legacy code copies in that
+workspace are not authoritative; tracked launchers and configurations live in
+the main repository's `hpc/` tree.
+
 The main repository currently contains no generated run products outside its input data. Its YAML files are therefore **not** counted as completed runs. A member `config.yaml` or an ensemble manifest alone is also not counted as a completed run.
 
 ## Status key

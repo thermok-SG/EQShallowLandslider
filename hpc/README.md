@@ -27,7 +27,8 @@ EQShallowLandslider_data/
 │   ├── japan/
 │   └── nz/
 ├── runs/
-└── analysis_output/
+├── analysis_output/
+└── logs/
 ```
 
 Place the production DEMs in `input_data/dem/` as:
@@ -42,6 +43,10 @@ used for width splitting and model-observation analysis.
 
 The workspace link, runs, analysis products, DEMs, derived pickles, and Slurm
 logs are intentionally excluded from Git.
+
+`EQShallowLandslider_HPC` is the workstation's current data workspace. It is
+not a second source repository: tracked configs and launchers belong here in
+`EQShallowLandslider/hpc/`, while the workspace contains inputs and outputs.
 
 ## Environment and validation
 
@@ -133,6 +138,82 @@ DEM nodata footprint. Keep these event rasters in
 
 The ensemble launcher runs one member at a time. Increase `--jobs`, requested
 CPUs, and memory together only after measuring one complete member.
+
+## Run the coseismic-magnitude factorial experiment
+
+The scientific launcher and analysis notebook live in the sibling
+`ShallowLandslider-research` repository, but the tracked HPC workflow follows
+the same convention as every other production run and lives here. The default
+matrix uses both full Gorkha domains, four failed-material cohesion levels,
+four PGA levels, the required KDE splitter, and three postseismic monsoons.
+It does not crop either DEM.
+
+The workspace must contain these additional inputs:
+
+```text
+hpc/workspace/input_data/dem/
+├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
+└── SRTMGL1_27.81_85.81_27.95_85.99.asc
+hpc/workspace/input_data/nepal/
+├── measuredLandslides_all.csv
+├── measuredLandslides_all_ZonalStats.csv
+├── Roback2017_ZonalStats_east.csv
+├── Roback2017_ZonalStats_west.csv
+└── Jones2021_LS_ASM_DEMZoneClip.csv
+```
+
+The preparation job creates `measured_data.pkl` in the same Nepal directory.
+The tracked region configuration is
+`hpc/configs/coseismic_magnitude_regions.json`. Both regional Roback tables
+are enabled; the common Jones and mapped-population files supply the
+postseismic and KDE inputs.
+
+The eastern DEM is reproducibly downloaded from the OpenTopography Global DEM
+API using the exact subregion bounds. Keep the personal key in the environment,
+not in Git:
+
+```bash
+export OPENTOPO_API_KEY='your-personal-key'
+python hpc/download_eastern_nepal_dem.py
+unset OPENTOPO_API_KEY
+```
+
+Submit from the main repository root:
+
+```bash
+MAX_CONCURRENT=2 bash hpc/submit_coseismic_magnitude.sh
+```
+
+The wrapper submits one model-array task per region, so the default Gorkha run
+uses two model jobs. Each regional job runs its 16 cohesion-by-PGA branches
+sequentially, and a dependent job collates both regions after they finish. It
+writes model output
+to `hpc/workspace/runs/coseismic_magnitude/factorial/` and scheduler logs to
+`hpc/workspace/logs/coseismic_magnitude/`. Override the sibling research
+checkout, workspace, region file, or concurrency without editing an SBATCH
+file:
+
+```bash
+SHALLOW_LANDSLIDER_RESEARCH_ROOT=/path/to/ShallowLandslider-research \
+EQSL_WORKSPACE=/scratch/$USER/EQShallowLandslider_data \
+REGION_CONFIG=/path/to/regions.json \
+MAX_CONCURRENT=2 \
+bash hpc/submit_coseismic_magnitude.sh
+```
+
+Rerunning the wrapper is restart-safe: a branch is reused only when its event
+summary, parameter manifest, and every event-level selected-landslide table
+exist. The collation output includes the event summary, matched response,
+modeled and observed landslide populations, and experiment manifest required
+by the paper notebook.
+
+Copy the completed bundle into the research repository for notebook analysis:
+
+```bash
+rsync -avP \
+  hpc-host:/scratch/$USER/EQShallowLandslider_data/runs/coseismic_magnitude/factorial/ \
+  ../ShallowLandslider-research/experiments/coseismic-magnitude/output/factorial/
+```
 
 ## Analyse completed runs
 

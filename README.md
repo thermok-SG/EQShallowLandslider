@@ -786,7 +786,9 @@ alongside them. The reported Kuiper p-value is an asymptotic approximation.
 Tracked Slurm launchers and production Nepal/Japan configurations live in
 [`hpc/`](hpc/README.md). The HPC workflow runs the same source tree as local
 jobs while keeping large inputs, run bundles, analysis products, and scheduler
-logs in a separate ignored workspace.
+logs in a separate ignored workspace. This is also the canonical home of the
+coseismic-magnitude factorial submission workflow; `EQShallowLandslider_HPC`
+is the linked data/output workspace, not a separate code checkout.
 
 For an interactive workflow, open
 [`ShallowLandslider_output_analysis.ipynb`](ShallowLandslider_output_analysis.ipynb).

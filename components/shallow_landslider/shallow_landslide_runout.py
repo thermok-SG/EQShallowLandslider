@@ -22,6 +22,11 @@ class ShallowLandslideRunout(Component):
 
     _name = "ShallowLandslideRunout"
 
+    # Aggregated routing can sum thousands of floating-point branch weights.
+    # This tolerance rejects material imbalance while allowing round-off at a
+    # scale far below any resolved soil-depth or volume diagnostic.
+    _SOURCE_PROPORTION_TOLERANCE = 1.0e-9
+
     _info = {
         "soil__depth": {
             "dtype": float,
@@ -299,7 +304,12 @@ class ShallowLandslideRunout(Component):
         invalid_source_sums = {
             source: total
             for source, total in self._last_source_proportion_sums.items()
-            if not np.isclose(total, 1.0, rtol=1.0e-12, atol=1.0e-12)
+            if not np.isclose(
+                total,
+                1.0,
+                rtol=0.0,
+                atol=self._SOURCE_PROPORTION_TOLERANCE,
+            )
         }
         if invalid_source_sums:
             raise RuntimeError(

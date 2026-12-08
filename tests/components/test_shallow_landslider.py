@@ -918,6 +918,59 @@ def test_bedrock_deposition_retains_residual_at_hard_distance_limit():
     assert np.sum(deposition) == pytest.approx(1.0)
 
 
+def test_runout_proportion_guard_allows_floating_point_accumulation_noise(
+    monkeypatch,
+):
+    mg = make_runout_grid()
+    runout = ShallowLandslideRunout(mg)
+
+    def noisy_aggregated_routes(*args, **kwargs):
+        return (
+            [(27, 20), (27, 26)],
+            [0.5, 0.50000000005],
+            {},
+            {27: 2},
+        )
+
+    monkeypatch.setattr(
+        runout,
+        "_trace_aggregated_landslide_endpoints",
+        noisy_aggregated_routes,
+    )
+
+    runout.run_one_step(
+        source_nodes=np.array([27]),
+        runout_distance=20.0,
+    )
+
+    assert runout.results["source_proportion_sums"][27] == pytest.approx(
+        1.00000000005
+    )
+    assert np.sum(runout.results["erosion"]) == pytest.approx(
+        np.sum(runout.results["deposition"])
+    )
+
+
+def test_runout_proportion_guard_rejects_material_imbalance(monkeypatch):
+    mg = make_runout_grid()
+    runout = ShallowLandslideRunout(mg)
+
+    def imbalanced_aggregated_routes(*args, **kwargs):
+        return [(27, 20), (27, 26)], [0.5, 0.51], {}, {27: 2}
+
+    monkeypatch.setattr(
+        runout,
+        "_trace_aggregated_landslide_endpoints",
+        imbalanced_aggregated_routes,
+    )
+
+    with pytest.raises(RuntimeError, match="source proportions"):
+        runout.run_one_step(
+            source_nodes=np.array([27]),
+            runout_distance=20.0,
+        )
+
+
 @pytest.mark.parametrize("critical_slope", [None, 0.0, np.nan])
 def test_bedrock_deposition_requires_positive_critical_slope(critical_slope):
     mg, path, _ = make_linear_runout_grid()
