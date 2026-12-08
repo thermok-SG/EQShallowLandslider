@@ -141,20 +141,25 @@ CPUs, and memory together only after measuring one complete member.
 
 ## Run the coseismic-magnitude factorial experiment
 
-The scientific launcher and analysis notebook live in the sibling
-`ShallowLandslider-research` repository, but the tracked HPC workflow follows
-the same convention as every other production run and lives here. The default
-matrix uses both full Gorkha domains, four failed-material cohesion levels,
-four PGA levels, the required KDE splitter, and three postseismic monsoons.
-It does not crop either DEM.
+The complete model runtime lives under `hpc/coseismic_magnitude/`; no research
+repository checkout is required on the cluster. The separate research
+repository is used only after the run for paper analysis. The default matrix
+uses both full Gorkha domains, four failed-material cohesion levels, four PGA
+levels, the required KDE splitter, and three postseismic monsoons. It does not
+crop either DEM.
 
-The workspace must contain these additional inputs:
+The workspace must contain the two untracked DEMs:
 
 ```text
 hpc/workspace/input_data/dem/
 ├── SRTMGL1_28.169999999999998_85.03_28.3_85.21000000000001.asc
 └── SRTMGL1_27.81_85.81_27.95_85.99.asc
-hpc/workspace/input_data/nepal/
+```
+
+The regional observations are tracked with the main repository:
+
+```text
+input_data/nepal/
 ├── measuredLandslides_all.csv
 ├── measuredLandslides_all_ZonalStats.csv
 ├── Roback2017_ZonalStats_east.csv
@@ -162,21 +167,12 @@ hpc/workspace/input_data/nepal/
 └── Jones2021_LS_ASM_DEMZoneClip.csv
 ```
 
-The preparation job creates `measured_data.pkl` in the same Nepal directory.
+The preparation job creates `measured_data.pkl` under
+`hpc/workspace/input_data/nepal/`.
 The tracked region configuration is
 `hpc/configs/coseismic_magnitude_regions.json`. Both regional Roback tables
 are enabled; the common Jones and mapped-population files supply the
 postseismic and KDE inputs.
-
-The eastern DEM is reproducibly downloaded from the OpenTopography Global DEM
-API using the exact subregion bounds. Keep the personal key in the environment,
-not in Git:
-
-```bash
-export OPENTOPO_API_KEY='your-personal-key'
-python hpc/download_eastern_nepal_dem.py
-unset OPENTOPO_API_KEY
-```
 
 Submit from the main repository root:
 
@@ -194,7 +190,6 @@ checkout, workspace, region file, or concurrency without editing an SBATCH
 file:
 
 ```bash
-SHALLOW_LANDSLIDER_RESEARCH_ROOT=/path/to/ShallowLandslider-research \
 EQSL_WORKSPACE=/scratch/$USER/EQShallowLandslider_data \
 REGION_CONFIG=/path/to/regions.json \
 MAX_CONCURRENT=2 \

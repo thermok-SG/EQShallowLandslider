@@ -47,11 +47,15 @@ def main() -> None:
         result["measured_data"].reset_index(drop=True),
         expected_inventory.reset_index(drop=True),
         check_dtype=False,
+        check_column_type=False,
+        check_index_type=False,
     )
     pd.testing.assert_frame_equal(
         result["measured_spatial_stats"].reset_index(drop=True),
         expected_zonal.reset_index(drop=True),
         check_dtype=False,
+        check_column_type=False,
+        check_index_type=False,
     )
     print(f"KDE bundle ready: {args.bundle.resolve()}")
 

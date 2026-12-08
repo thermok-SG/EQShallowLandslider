@@ -3,12 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="${EQSL_PROJECT_DIR:-$(cd -- "${SCRIPT_DIR}/.." && pwd)}"
-RESEARCH_DIR="${SHALLOW_LANDSLIDER_RESEARCH_ROOT:-$(cd -- "${PROJECT_DIR}/.." && pwd)/ShallowLandslider-research}"
 WORKSPACE="${EQSL_WORKSPACE:-${PROJECT_DIR}/hpc/workspace}"
 REGION_CONFIG="${REGION_CONFIG:-${PROJECT_DIR}/hpc/configs/coseismic_magnitude_regions.json}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${WORKSPACE}/runs/coseismic_magnitude/factorial}"
 LOG_DIR="${WORKSPACE}/logs/coseismic_magnitude"
-LAUNCHER="${RESEARCH_DIR}/experiments/coseismic-magnitude/scripts/run_coseismic_magnitude_experiment.py"
+LAUNCHER="${PROJECT_DIR}/hpc/coseismic_magnitude/run_coseismic_magnitude_experiment.py"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 MAX_CONCURRENT="${MAX_CONCURRENT:-4}"
 
@@ -25,7 +24,6 @@ fi
 
 mkdir -p "${LOG_DIR}" "${OUTPUT_ROOT}"
 export EQSL_PROJECT_DIR="${PROJECT_DIR}"
-export SHALLOW_LANDSLIDER_RESEARCH_ROOT="${RESEARCH_DIR}"
 export EQSL_WORKSPACE="${WORKSPACE}"
 export REGION_CONFIG OUTPUT_ROOT
 
