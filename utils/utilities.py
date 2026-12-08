@@ -741,8 +741,17 @@ def calculate_terrain_attribute(grid, field_name, attrib, out_field=None):
     dem_rd = rd.rdarray(dem2d.copy(), no_data=nodata)
     dem_rd.geotransform = [0, grid.dx, 0, 0, 0, -grid.dy]
 
-    # Compute terrain attribute with richdem
-    result2d = rd.terrain_attribute(dem_rd, attrib=attrib)
+    # The modern ``py-richdem`` distribution prefers ``terrain_attribute`` but
+    # older RichDEM builds, including some HPC modules, expose only
+    # ``TerrainAttribute``.
+    terrain_attribute = getattr(rd, "terrain_attribute", None)
+    if terrain_attribute is None:
+        terrain_attribute = getattr(rd, "TerrainAttribute", None)
+    if terrain_attribute is None:
+        raise AttributeError(
+            "RichDEM exposes neither TerrainAttribute nor terrain_attribute"
+        )
+    result2d = terrain_attribute(dem_rd, attrib=attrib)
 
     # Flatten to Landlab node order
     result1d = np.asarray(result2d).ravel()

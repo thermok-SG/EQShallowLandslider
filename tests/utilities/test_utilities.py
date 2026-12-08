@@ -270,6 +270,24 @@ def test_calculate_terrain_attribute_with_richdem():
     assert "curvature" in mg.at_node
     assert result.shape == (mg.number_of_nodes,)
 
+
+def test_calculate_terrain_attribute_supports_uppercase_only_richdem(
+    monkeypatch,
+):
+    pytest.importorskip("richdem")
+    monkeypatch.delattr(util.rd, "terrain_attribute", raising=False)
+    mg = make_grid()
+
+    result = util.calculate_terrain_attribute(
+        mg,
+        "topographic__elevation",
+        attrib="planform_curvature",
+        out_field="curvature",
+    )
+
+    assert "curvature" in mg.at_node
+    assert result.shape == (mg.number_of_nodes,)
+
 def test_calculate_terrain_attribute_nodata():
     pytest.importorskip("richdem")
     mg = make_grid()
