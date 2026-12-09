@@ -216,6 +216,14 @@ exist. The collation output includes the event summary, matched response,
 modeled and observed landslide populations, and experiment manifest required
 by the paper notebook.
 
+Each branch also writes
+`gorkha_sequence_iverson_paper_map_bundle.npz`. This compact transfer product
+contains a byte hillshade, mainshock erosion and deposition depths, byte masks
+for the first and final postseismic selected failures, local grid coordinates,
+and event names. The complete snapshot NPZ can therefore remain on the HPC.
+Branch completion requires this compact bundle, so older outputs are rerun
+rather than silently reused.
+
 SPACE runs during each inter-trigger geomorphic gap, not during the discrete
 earthquake or storm calculation. Every event row in
 `gorkha_sequence_summary.csv` now records sediment erosion, deposition,
@@ -231,6 +239,17 @@ Copy the completed bundle into the research repository for notebook analysis:
 
 ```bash
 rsync -avP \
+  hpc-host:/scratch/$USER/EQShallowLandslider_data/runs/coseismic_magnitude/factorial/ \
+  ../ShallowLandslider-research/experiments/coseismic-magnitude/output/factorial/
+```
+
+To leave the large complete snapshot NPZ files on the cluster while retaining
+the compact paper-map bundles, use:
+
+```bash
+rsync -avP --prune-empty-dirs \
+  --include='*/' --include='*.csv' --include='*.json' --include='*.png' \
+  --include='*paper_map_bundle.npz' --exclude='*' \
   hpc-host:/scratch/$USER/EQShallowLandslider_data/runs/coseismic_magnitude/factorial/ \
   ../ShallowLandslider-research/experiments/coseismic-magnitude/output/factorial/
 ```

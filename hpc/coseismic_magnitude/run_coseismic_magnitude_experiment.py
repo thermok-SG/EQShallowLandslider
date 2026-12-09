@@ -367,6 +367,8 @@ def _branch_analysis_complete(
         }
         if expected_last_event not in event_names or expected_last_event not in parameter_events:
             return False
+    if not (branch / "gorkha_sequence_iverson_paper_map_bundle.npz").exists():
+        return False
     return bool(rows) and all(
         (
             branch
@@ -713,6 +715,10 @@ def main() -> None:
             "observed_population": "observed_landslide_population.csv",
             "observed_distances": "observed_inventory_comparison.csv",
             "snapshots": "<region>/<cohesion>/<pga>/gorkha_sequence_snapshots.npz",
+            "paper_map_bundle": (
+                "<region>/<cohesion>/<pga>/"
+                "gorkha_sequence_iverson_paper_map_bundle.npz"
+            ),
         },
     }
     args.output_root.mkdir(parents=True, exist_ok=True)

@@ -44,7 +44,7 @@ from landlab.components import (
     PriorityFloodFlowRouter,
     SpaceLargeScaleEroder,
 )
-from matplotlib.colors import ListedColormap, TwoSlopeNorm
+from matplotlib.colors import LightSource, ListedColormap, TwoSlopeNorm
 
 EXPERIMENT_ROOT = Path(__file__).resolve().parent
 REPOSITORY_ROOT = Path(
@@ -1773,6 +1773,70 @@ def _write_snapshots(
     np.savez_compressed(path, **arrays)
 
 
+def _write_paper_map_bundle(
+    path: Path,
+    model: str,
+    snapshots: list[dict],
+    shape: tuple[int, int],
+) -> None:
+    """Write only the spatial fields needed by the paper sequence map."""
+    mainshock_index = next(
+        index
+        for index, item in enumerate(snapshots)
+        if item["event_type"] == "earthquake"
+    )
+    mainshock = snapshots[mainshock_index]
+    postseismic = [
+        item
+        for item in snapshots[mainshock_index + 1 :]
+        if item["event_type"] == "storm"
+    ]
+    if not postseismic:
+        raise RuntimeError("Paper map bundle requires a postseismic storm")
+    first_postseismic = postseismic[0]
+    final_postseismic = postseismic[-1]
+
+    elevation = np.asarray(
+        mainshock["topographic_elevation"], dtype=np.float32
+    ).reshape(shape)
+    grid_spacing_m = float(np.sqrt(mainshock["node_area_m2"]))
+    hillshade = LightSource(azdeg=315.0, altdeg=45.0).hillshade(
+        elevation,
+        vert_exag=1.0,
+        dx=grid_spacing_m,
+        dy=grid_spacing_m,
+    )
+    arrays = {
+        "schema_version": np.asarray(1, dtype=np.int16),
+        "hydrology_model": np.asarray(model),
+        "grid_shape": np.asarray(shape, dtype=np.int32),
+        "grid_spacing_m": np.asarray(grid_spacing_m, dtype=np.float32),
+        "x_coordinates_m": np.arange(shape[1], dtype=np.float32)
+        * grid_spacing_m,
+        "y_coordinates_m": np.arange(shape[0], dtype=np.float32)
+        * grid_spacing_m,
+        "hillshade_uint8": np.round(
+            np.clip(hillshade, 0.0, 1.0) * 255.0
+        ).astype(np.uint8),
+        "mainshock_event": np.asarray(mainshock["name"]),
+        "mainshock_erosion_depth_m": np.asarray(
+            mainshock["erosion"], dtype=np.float32
+        ).reshape(shape),
+        "mainshock_deposition_depth_m": np.asarray(
+            mainshock["deposition"], dtype=np.float32
+        ).reshape(shape),
+        "first_postseismic_event": np.asarray(first_postseismic["name"]),
+        "first_postseismic_selected_mask": np.asarray(
+            first_postseismic["selected_labels"] > 0, dtype=np.uint8
+        ).reshape(shape),
+        "final_postseismic_event": np.asarray(final_postseismic["name"]),
+        "final_postseismic_selected_mask": np.asarray(
+            final_postseismic["selected_labels"] > 0, dtype=np.uint8
+        ).reshape(shape),
+    }
+    np.savez_compressed(path, **arrays)
+
+
 def _write_parameter_manifest(
     path: Path,
     args: argparse.Namespace,
@@ -2668,6 +2732,13 @@ def main() -> None:
     _write_snapshots(
         args.output_dir / "gorkha_sequence_snapshots.npz", branches, shape
     )
+    for model, snapshots in branches.items():
+        _write_paper_map_bundle(
+            args.output_dir / f"gorkha_sequence_{model}_paper_map_bundle.npz",
+            model,
+            snapshots,
+            shape,
+        )
     _write_parameter_manifest(
         args.output_dir / "gorkha_sequence_parameters.json", args, shape, models
     )
