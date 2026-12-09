@@ -695,13 +695,68 @@ class ShallowLandslider(Component):
             erosion = self.grid.at_node["landslide__erosion"]
         if deposition is None:
             deposition = self.grid.at_node["landslide__deposition"]
+        self.update_failed_material_after_transport(
+            soil_depth_before,
+            erosion,
+            deposition,
+            deposited_failed_fraction=1.0,
+        )
+
+    def update_failed_material_after_transport(
+        self,
+        soil_depth_before: np.ndarray,
+        erosion: np.ndarray,
+        deposition: np.ndarray,
+        *,
+        deposited_failed_fraction: float | np.ndarray,
+    ) -> None:
+        """Update strength memory after an external sediment-transport step.
+
+        Erosion removes the vertically mixed failed and intact material in
+        proportion to their local fractions. Deposited material is mixed into
+        the receiving soil column with the supplied failed-material fraction.
+        Use zero for intact fluvial sediment and one for landslide runout.
+        """
+        if self.failed_material_cohesion is None:
+            return
+
+        expected_shape = (self.grid.number_of_nodes,)
+        soil_depth_before = np.asarray(soil_depth_before, dtype=float)
         erosion = np.asarray(erosion, dtype=float)
         deposition = np.asarray(deposition, dtype=float)
+        for name, values in (
+            ("soil_depth_before", soil_depth_before),
+            ("erosion", erosion),
+            ("deposition", deposition),
+        ):
+            if values.shape != expected_shape:
+                raise ValueError(
+                    f"{name} must have shape {expected_shape}, got {values.shape}"
+                )
+            if not np.all(np.isfinite(values)):
+                raise ValueError(f"{name} must be finite")
+        if np.any(soil_depth_before < 0.0):
+            raise ValueError("soil_depth_before must be non-negative")
+        if np.any(erosion < 0.0) or np.any(deposition < 0.0):
+            raise ValueError("erosion and deposition must be non-negative")
+
+        deposited_fraction = np.broadcast_to(
+            np.asarray(deposited_failed_fraction, dtype=float), expected_shape
+        )
+        if not np.all(np.isfinite(deposited_fraction)) or np.any(
+            (deposited_fraction < 0.0) | (deposited_fraction > 1.0)
+        ):
+            raise ValueError(
+                "deposited_failed_fraction must be finite and between zero and one"
+            )
         fraction_before = np.asarray(
             self._failed_material_fraction, dtype=float
         ).copy()
         remaining_depth = np.maximum(soil_depth_before - erosion, 0.0)
-        failed_depth_after = fraction_before * remaining_depth + deposition
+        failed_depth_after = (
+            fraction_before * remaining_depth
+            + deposited_fraction * deposition
+        )
         soil_depth_after = np.asarray(self.grid.at_node["soil__depth"], dtype=float)
 
         fraction_after = np.zeros_like(soil_depth_after)

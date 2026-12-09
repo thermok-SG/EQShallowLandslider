@@ -207,6 +207,13 @@ events, so deposited material can remain more susceptible after hydrologic or
 seismic forcing has relaxed. The default `failed_material_cohesion=None`
 disables this experiment and exactly preserves scalar cohesion.
 
+External sediment-transport components can update the same strength memory
+with `update_failed_material_after_transport`. Erosion removes the local
+depth-averaged mixture proportionally. The coseismic sequence uses a deposited
+failed fraction of zero for SPACE, so fluvial deposition is treated as intact
+sediment and dilutes previously failed material; landslide-runout deposition
+continues to use a deposited failed fraction of one.
+
 This is a depth-averaged one-layer closure, not a layered failure-plane or
 strength-recovery model. The failed cohesion must be calibrated or sampled in
 a sensitivity analysis. Remoulding may also alter friction, density,

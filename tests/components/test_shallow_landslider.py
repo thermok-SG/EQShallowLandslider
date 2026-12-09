@@ -843,6 +843,44 @@ def test_runout_marks_deposits_as_failed_material_and_reduces_cohesion():
     )
 
 
+def test_intact_external_deposition_dilutes_failed_material():
+    mg = make_runout_grid()
+    intact_cohesion = 100.0
+    failed_cohesion = 20.0
+    comp = ShallowLandslider(
+        mg,
+        cohesion_eff=intact_cohesion,
+        failed_material_cohesion=failed_cohesion,
+    )
+    node = mg.core_nodes[0]
+    fraction = mg.at_node["soil__failed_material_fraction"]
+    fraction[node] = 0.5
+    comp._update_effective_cohesion()
+
+    soil_before = mg.at_node["soil__depth"].copy()
+    erosion = np.zeros(mg.number_of_nodes)
+    deposition = np.zeros(mg.number_of_nodes)
+    erosion[node] = 0.4
+    deposition[node] = 0.2
+    mg.at_node["soil__depth"][:] = soil_before - erosion + deposition
+
+    comp.update_failed_material_after_transport(
+        soil_before,
+        erosion,
+        deposition,
+        deposited_failed_fraction=0.0,
+    )
+
+    remaining_failed_depth = 0.5 * (soil_before[node] - erosion[node])
+    expected_fraction = remaining_failed_depth / mg.at_node["soil__depth"][node]
+    assert fraction[node] == pytest.approx(expected_fraction)
+    assert fraction[node] < 0.5
+    assert mg.at_node["soil__effective_cohesion"][node] == pytest.approx(
+        intact_cohesion * (1.0 - expected_fraction)
+        + failed_cohesion * expected_fraction
+    )
+
+
 def test_runout_restores_source_to_endpoint_transport():
     mg = make_runout_grid()
     runout = ShallowLandslideRunout(mg)
