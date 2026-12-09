@@ -112,7 +112,7 @@ def _parse_args() -> argparse.Namespace:
             "default 0/25/50/100%% of intact cohesion sweep."
         ),
     )
-    parser.add_argument("--post-monsoons", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--post-monsoons", type=int, choices=(1, 2, 3, 4), default=4)
     parser.add_argument("--random-seed", type=int, default=5000)
     parser.add_argument("--cohesion", type=float, default=10_000.0)
     parser.add_argument("--initial-wetness", type=float, default=0.10)
@@ -346,16 +346,27 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         writer.writerows(rows)
 
 
-def _branch_analysis_complete(branch: Path) -> bool:
-    """Return whether a branch contains every file required by collation."""
+def _branch_analysis_complete(
+    branch: Path, expected_post_monsoons: int | None = None
+) -> bool:
+    """Return whether a branch contains the requested event horizon and files."""
     summary = branch / SUMMARY_NAME
     parameters = branch / PARAMETER_NAME
     if not summary.exists() or not parameters.exists():
         return False
     try:
         rows = _read_csv(summary)
-    except (OSError, csv.Error):
+        parameter_data = json.loads(parameters.read_text())
+    except (OSError, csv.Error, json.JSONDecodeError):
         return False
+    if expected_post_monsoons is not None:
+        expected_last_event = f"monsoon_{2014 + expected_post_monsoons}"
+        event_names = {row.get("event") for row in rows}
+        parameter_events = {
+            event.get("name") for event in parameter_data.get("events", [])
+        }
+        if expected_last_event not in event_names or expected_last_event not in parameter_events:
+            return False
     return bool(rows) and all(
         (
             branch
@@ -753,10 +764,15 @@ def main() -> None:
                 "pga_level": pga_level,
                 "pga_multiplier": multiplier,
             }
-            if _branch_analysis_complete(branch) and not args.force:
+            if _branch_analysis_complete(branch, args.post_monsoons) and not args.force:
                 print(f"Reusing completed branch: {summary}", flush=True)
                 _emit_launcher_progress("branch_reused", **progress_details)
                 continue
+            if branch.is_dir() and any(branch.iterdir()) and "--overwrite-output" not in command:
+                # A partial branch or a branch with an older event horizon is
+                # safe to regenerate in place. The sequence driver rewrites
+                # every required output and still refuses unrelated paths.
+                command.append("--overwrite-output")
             _emit_launcher_progress("branch_started", **progress_details)
             print(" ".join(command), flush=True)
             if args.dry_run:
@@ -776,7 +792,8 @@ def main() -> None:
         )
     elif args.collate_only or completed or all(
         _branch_analysis_complete(
-            _branch_dir(args.output_root, region, failed_level, pga_level)
+            _branch_dir(args.output_root, region, failed_level, pga_level),
+            args.post_monsoons,
         )
         for region in regions
         for failed_level, _ in failed_cohesion_levels
@@ -788,7 +805,8 @@ def main() -> None:
             for failed_level, _ in failed_cohesion_levels
             for pga_level, _ in pga_levels
             if not _branch_analysis_complete(
-                _branch_dir(args.output_root, region, failed_level, pga_level)
+                _branch_dir(args.output_root, region, failed_level, pga_level),
+                args.post_monsoons,
             )
         ]
         if missing:

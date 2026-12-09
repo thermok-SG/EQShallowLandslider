@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run the finite 2014--2017 Gorkha trigger sequence in Nepal.
+"""Run the finite 2014--2018 Gorkha trigger sequence in Nepal.
 
 Each hydrology branch follows one persistent landscape and water state through
-five recorded triggers. Runout changes soil depth and topography after every
+the recorded triggers. Runout changes soil depth and topography after every
 trigger, and SPACE evolves the inherited landscape in both inter-trigger gaps.
 Each monsoon is represented by a prescribed triggering storm, not by a
 calibrated seasonal rainfall record. The earthquake uses Newmark displacement
@@ -147,7 +147,7 @@ def three_trigger_schedule(args: argparse.Namespace) -> tuple[TriggerForcing, ..
 
 
 def pre_post_event_schedule(args: argparse.Namespace) -> tuple[TriggerForcing, ...]:
-    """Return the observed-order 2014--2017 Gorkha trigger sequence.
+    """Return the observed-order 2014--2018 Gorkha trigger sequence.
 
     Roback et al. (2018) pools mainshock and aftershock-period failures,
     whereas Jones et al. (2021) supplies annual monsoon inventories. This
@@ -164,7 +164,7 @@ def pre_post_event_schedule(args: argparse.Namespace) -> tuple[TriggerForcing, .
         else args.space_gap_1_years * DAYS_PER_YEAR
     )
     later_gaps = []
-    for index in (2, 3):
+    for index in (2, 3, 4):
         days = getattr(args, f"hydrology_gap_{index}_days")
         years = getattr(args, f"space_gap_{index}_years")
         later_gaps.append(days if days is not None else years * DAYS_PER_YEAR)
@@ -197,6 +197,8 @@ def pre_post_event_schedule(args: argparse.Namespace) -> tuple[TriggerForcing, .
          args.space_gap_2_years, later_gaps[0]),
         (2017, args.storm_3_recharge, args.storm_3_hours,
          args.space_gap_3_years, later_gaps[1]),
+        (2018, args.storm_4_recharge, args.storm_4_hours,
+         args.space_gap_4_years, later_gaps[2]),
     )[: args.post_monsoons]
     for year, recharge, hours, space_years, hydro_days in storm_specs:
         events.append(
@@ -266,6 +268,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--storm-2-hours", type=float, default=24.0)
     parser.add_argument("--storm-3-recharge", type=float, default=5.0e-7)
     parser.add_argument("--storm-3-hours", type=float, default=24.0)
+    parser.add_argument("--storm-4-recharge", type=float, default=5.0e-7)
+    parser.add_argument("--storm-4-hours", type=float, default=24.0)
     parser.add_argument(
         "--storm-forcing",
         choices=("prescribed", "landlab_uniform"),
@@ -302,7 +306,7 @@ def _parse_args() -> argparse.Namespace:
         default=1.0,
         help="Fraction of generated rainfall supplied to GDP recharge",
     )
-    parser.add_argument("--post-monsoons", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--post-monsoons", type=int, choices=(1, 2, 3, 4), default=4)
     parser.add_argument(
         "--include-pre-earthquake-monsoon",
         action=argparse.BooleanOptionalAction,
@@ -340,6 +344,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--space-gap-2-years", type=float, default=1.0)
     parser.add_argument("--space-gap-3-years", type=float, default=1.0)
+    parser.add_argument("--space-gap-4-years", type=float, default=1.0)
     parser.add_argument(
         "--hydrology-gap-1-days",
         type=float,
@@ -359,6 +364,7 @@ def _parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--hydrology-gap-3-days", type=float, default=None)
+    parser.add_argument("--hydrology-gap-4-days", type=float, default=None)
     parser.add_argument("--space-dt-years", type=float, default=1.0)
     parser.add_argument("--geomorphic-runoff", type=float, default=1.0)
     parser.add_argument("--k-sed", type=float, default=1.0e-7)
@@ -492,6 +498,7 @@ def _validate_args(args: argparse.Namespace) -> None:
         "storm_1_hours",
         "storm_2_hours",
         "storm_3_hours",
+        "storm_4_hours",
         "pre_earthquake_storm_hours",
         "space_dt_years",
         "hydraulic_conductivity",
@@ -516,6 +523,7 @@ def _validate_args(args: argparse.Namespace) -> None:
         "storm_1_recharge",
         "storm_2_recharge",
         "storm_3_recharge",
+        "storm_4_recharge",
         "pre_earthquake_storm_recharge",
         "spinup_infiltration",
         "spinup_days",
@@ -526,6 +534,7 @@ def _validate_args(args: argparse.Namespace) -> None:
         "space_gap_1_years",
         "space_gap_2_years",
         "space_gap_3_years",
+        "space_gap_4_years",
         "geomorphic_runoff",
         "k_sed",
         "k_bedrock",
@@ -543,6 +552,7 @@ def _validate_args(args: argparse.Namespace) -> None:
         "hydrology_gap_1_days",
         "hydrology_gap_2_days",
         "hydrology_gap_3_days",
+        "hydrology_gap_4_days",
     ):
         value = getattr(args, name)
         if value is not None and (not np.isfinite(value) or value < 0.0):
@@ -1075,7 +1085,53 @@ def _run_sequence(
             landslider.acknowledge_external_state_updated()
         return pressure_reset
 
-    def advance_space(years: float, event_name: str) -> bool:
+    def _space_budget_state() -> dict[str, float]:
+        soil_depth = grid.at_node["soil__depth"]
+        soil_volume = float(np.sum(soil_depth[core]) * node_area)
+        failed_fraction = (
+            grid.at_node["soil__failed_material_fraction"]
+            if "soil__failed_material_fraction" in grid.at_node
+            else None
+        )
+        failed_volume = (
+            0.0
+            if failed_fraction is None
+            else float(
+                np.sum(soil_depth[core] * failed_fraction[core]) * node_area
+            )
+        )
+        return {
+            "soil_volume_m3": soil_volume,
+            "failed_material_volume_m3": failed_volume,
+        }
+
+    def _empty_space_budget() -> dict[str, float]:
+        state = _space_budget_state()
+        return {
+            "space_sediment_erosion_volume_m3": 0.0,
+            "space_sediment_deposition_volume_m3": 0.0,
+            "space_bedrock_erosion_volume_m3": 0.0,
+            "space_suspended_export_volume_m3": 0.0,
+            "space_bedload_export_volume_m3": 0.0,
+            "space_total_export_volume_m3": 0.0,
+            "space_sediment_mass_balance_residual_m3": 0.0,
+            "space_initial_soil_volume_m3": state["soil_volume_m3"],
+            "space_final_soil_volume_m3": state["soil_volume_m3"],
+            "space_net_soil_volume_change_m3": 0.0,
+            "space_soil_budget_residual_m3": 0.0,
+            "space_initial_failed_material_volume_m3": state[
+                "failed_material_volume_m3"
+            ],
+            "space_final_failed_material_volume_m3": state[
+                "failed_material_volume_m3"
+            ],
+            "space_net_failed_material_volume_change_m3": 0.0,
+        }
+
+    def advance_space(
+        years: float, event_name: str
+    ) -> tuple[bool, dict[str, float]]:
+        budget = _empty_space_budget()
         remaining = float(years)
         total_steps = int(np.ceil(years / args.space_dt_years))
         step_number = 0
@@ -1095,16 +1151,75 @@ def _run_sequence(
             ):
                 grid.at_node["water__unit_flux_in"][:] = args.geomorphic_runoff
                 router.run_one_step()
-                space.run_one_step(dt)
+                soil_depth_before_space = grid.at_node["soil__depth"].copy()
+                suspended_export, bedload_export = space.run_one_step(dt)
+                landslider.update_failed_material_after_transport(
+                    soil_depth_before_space,
+                    grid.at_node["sediment__erosion_flux"] * dt,
+                    grid.at_node["sediment__deposition_flux"] * dt,
+                    deposited_failed_fraction=0.0,
+                )
+                budget["space_sediment_erosion_volume_m3"] += float(
+                    np.sum(grid.at_node["sediment__erosion_flux"][core])
+                    * dt
+                    * node_area
+                )
+                budget["space_sediment_deposition_volume_m3"] += float(
+                    np.sum(grid.at_node["sediment__deposition_flux"][core])
+                    * dt
+                    * node_area
+                )
+                budget["space_bedrock_erosion_volume_m3"] += float(
+                    np.sum(grid.at_node["bedrock__erosion_flux"][core])
+                    * dt
+                    * node_area
+                )
+                budget["space_suspended_export_volume_m3"] += float(
+                    suspended_export
+                )
+                budget["space_bedload_export_volume_m3"] += float(
+                    bedload_export
+                )
                 if weatherer is not None:
                     weatherer.run_one_step()
                     hillslope.run_one_step(dt)
             remaining -= dt
+        final_state = _space_budget_state()
+        budget["space_total_export_volume_m3"] = (
+            budget["space_suspended_export_volume_m3"]
+            + budget["space_bedload_export_volume_m3"]
+        )
+        budget["space_sediment_mass_balance_residual_m3"] = (
+            budget["space_sediment_erosion_volume_m3"]
+            + budget["space_bedrock_erosion_volume_m3"]
+            - budget["space_sediment_deposition_volume_m3"]
+            - budget["space_total_export_volume_m3"]
+        )
+        budget["space_final_soil_volume_m3"] = final_state["soil_volume_m3"]
+        budget["space_net_soil_volume_change_m3"] = (
+            budget["space_final_soil_volume_m3"]
+            - budget["space_initial_soil_volume_m3"]
+        )
+        budget["space_soil_budget_residual_m3"] = (
+            budget["space_net_soil_volume_change_m3"]
+            - (
+                budget["space_sediment_deposition_volume_m3"]
+                - budget["space_sediment_erosion_volume_m3"]
+            )
+        )
+        budget["space_final_failed_material_volume_m3"] = final_state[
+            "failed_material_volume_m3"
+        ]
+        budget["space_net_failed_material_volume_change_m3"] = (
+            budget["space_final_failed_material_volume_m3"]
+            - budget["space_initial_failed_material_volume_m3"]
+        )
         if years > 0.0:
-            return refresh_after_terrain_change(
+            pressure_reset = refresh_after_terrain_change(
                 SECONDS_PER_DAY, event_name, "space_gap"
             )
-        return False
+            return pressure_reset, budget
+        return False, budget
 
     schedule = pre_post_event_schedule(args)
     for forcing in schedule:
@@ -1120,8 +1235,9 @@ def _run_sequence(
             hydrology_gap_days=forcing.hydrology_gap_days,
         )
         pressure_history_reset_in_gap = False
+        space_budget = _empty_space_budget()
         if forcing.space_gap_years > 0.0:
-            pressure_history_reset_in_gap = advance_space(
+            pressure_history_reset_in_gap, space_budget = advance_space(
                 forcing.space_gap_years, forcing.name
             )
             elapsed_space_years += forcing.space_gap_years
@@ -1411,6 +1527,7 @@ def _run_sequence(
                 "elapsed_hydrology_days": elapsed_hydrology_days,
                 "pressure_history_reset_in_gap": pressure_history_reset_in_gap,
                 "pressure_history_reset_after_runout": pressure_history_reset_after_runout,
+                "space_budget": space_budget,
                 "wetness": state["wetness"],
                 "factor_of_safety": state["factor_of_safety"],
                 "unstable": state["unstable"],
@@ -1463,6 +1580,12 @@ def _run_sequence(
             selected_regions=int(properties["selected"].sum()),
             runout_source_nodes=int(source_nodes.size),
             affected_nodes=int(np.count_nonzero(soil_change)),
+            space_total_export_volume_m3=space_budget[
+                "space_total_export_volume_m3"
+            ],
+            space_net_soil_volume_change_m3=space_budget[
+                "space_net_soil_volume_change_m3"
+            ],
         )
 
         # Shaking is event-local. The next gap and trigger start from zero PGA.
@@ -1510,6 +1633,7 @@ def _write_summary(path: Path, branches: dict[str, list[dict]]) -> None:
                     "pressure_history_reset_after_runout": item[
                         "pressure_history_reset_after_runout"
                     ],
+                    **item["space_budget"],
                     "mean_core_wetness": float(np.mean(item["wetness"][core])),
                     "mean_core_factor_of_safety": float(
                         np.nanmean(item["factor_of_safety"][core])

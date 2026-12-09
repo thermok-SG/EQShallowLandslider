@@ -10,6 +10,8 @@ LOG_DIR="${WORKSPACE}/logs/coseismic_magnitude"
 LAUNCHER="${PROJECT_DIR}/hpc/coseismic_magnitude/run_coseismic_magnitude_experiment.py"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 MAX_CONCURRENT="${MAX_CONCURRENT:-4}"
+POST_MONSOONS="${POST_MONSOONS:-4}"
+FORCE="${FORCE:-0}"
 
 for required in "${LAUNCHER}" "${REGION_CONFIG}"; do
   if [[ ! -f "${required}" ]]; then
@@ -25,7 +27,7 @@ fi
 mkdir -p "${LOG_DIR}" "${OUTPUT_ROOT}"
 export EQSL_PROJECT_DIR="${PROJECT_DIR}"
 export EQSL_WORKSPACE="${WORKSPACE}"
-export REGION_CONFIG OUTPUT_ROOT
+export REGION_CONFIG OUTPUT_ROOT POST_MONSOONS FORCE
 
 # Resolve and validate every configured production DEM before creating a Slurm
 # dependency chain. Suppress the launcher command listing on a successful check.

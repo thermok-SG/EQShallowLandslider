@@ -145,7 +145,8 @@ The complete model runtime lives under `hpc/coseismic_magnitude/`; no research
 repository checkout is required on the cluster. The separate research
 repository is used only after the run for paper analysis. The default matrix
 uses both full Gorkha domains, four failed-material cohesion levels, four PGA
-levels, the required KDE splitter, and three postseismic monsoons. It does not
+levels, the required KDE splitter, and four postseismic monsoons (2015–2018).
+It does not
 crop either DEM.
 
 The tracked subregion DEMs live under the main checkout:
@@ -184,6 +185,16 @@ Submit from the main repository root:
 MAX_CONCURRENT=2 bash hpc/submit_coseismic_magnitude.sh
 ```
 
+The runner checks that an existing branch reaches the requested final monsoon.
+After pulling this four-monsoon update, an older 2015–2017 branch is therefore
+rerun automatically rather than being mistaken for a complete branch. To
+explicitly replace every branch regardless of its recorded horizon, use:
+
+```bash
+FORCE=1 POST_MONSOONS=4 MAX_CONCURRENT=2 \
+  bash hpc/submit_coseismic_magnitude.sh
+```
+
 The wrapper submits one model-array task per region, so the default Gorkha run
 uses two model jobs. Each regional job runs its 16 cohesion-by-PGA branches
 sequentially, and a dependent job collates both regions after they finish. It
@@ -204,6 +215,17 @@ summary, parameter manifest, and every event-level selected-landslide table
 exist. The collation output includes the event summary, matched response,
 modeled and observed landslide populations, and experiment manifest required
 by the paper notebook.
+
+SPACE runs during each inter-trigger geomorphic gap, not during the discrete
+earthquake or storm calculation. Every event row in
+`gorkha_sequence_summary.csv` now records sediment erosion, deposition,
+bedrock erosion, suspended and bedload export, and the before/after core soil
+and failed-material volumes for the preceding gap. These fields are also
+carried into the collated `magnitude_experiment_summary.csv`. Outputs created
+before this audit must be rerun to obtain those material-budget columns.
+SPACE erosion removes the local intact/failed mixture proportionally, whereas
+SPACE deposition is treated as intact fluvial sediment and dilutes the failed
+fraction in the receiving soil column.
 
 Copy the completed bundle into the research repository for notebook analysis:
 

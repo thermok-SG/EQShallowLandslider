@@ -19,6 +19,7 @@ PROJECT_DIR="$(cd -- "${PROJECT_DIR}" && pwd)"
 WORKSPACE="${EQSL_WORKSPACE:-${PROJECT_DIR}/hpc/workspace}"
 REGION_CONFIG="${REGION_CONFIG:-${PROJECT_DIR}/hpc/configs/coseismic_magnitude_regions.json}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${WORKSPACE}/runs/coseismic_magnitude/factorial}"
+POST_MONSOONS="${POST_MONSOONS:-4}"
 
 # Do not let an interactive shell's active Conda markers confuse the module's
 # batch-shell initialization.
@@ -35,4 +36,5 @@ export MPLBACKEND=Agg PYTHONUNBUFFERED=1
 python -u "${PROJECT_DIR}/hpc/coseismic_magnitude/run_coseismic_magnitude_experiment.py" \
   --output-root "${OUTPUT_ROOT}" \
   --region-config "${REGION_CONFIG}" \
+  --post-monsoons "${POST_MONSOONS}" \
   --collate-only

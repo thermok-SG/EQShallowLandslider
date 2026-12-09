@@ -19,6 +19,8 @@ PROJECT_DIR="$(cd -- "${PROJECT_DIR}" && pwd)"
 WORKSPACE="${EQSL_WORKSPACE:-${PROJECT_DIR}/hpc/workspace}"
 REGION_CONFIG="${REGION_CONFIG:-${PROJECT_DIR}/hpc/configs/coseismic_magnitude_regions.json}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${WORKSPACE}/runs/coseismic_magnitude/factorial}"
+POST_MONSOONS="${POST_MONSOONS:-4}"
+FORCE="${FORCE:-0}"
 
 # Do not let an interactive shell's active Conda markers confuse the module's
 # batch-shell initialization.
@@ -45,9 +47,14 @@ BRANCH_COUNT=$(python "${LAUNCHER}" \
 
 echo "Running ${BRANCH_COUNT} sequential branches for ${REGION_ID}"
 for ((branch_index = 0; branch_index < BRANCH_COUNT; branch_index++)); do
-  python -u "${LAUNCHER}" \
+  command=(python -u "${LAUNCHER}" \
     --output-root "${OUTPUT_ROOT}" \
     --region-config "${REGION_CONFIG}" \
     --regions "${REGION_ID}" \
-    --branch-index "${branch_index}"
+    --post-monsoons "${POST_MONSOONS}" \
+    --branch-index "${branch_index}")
+  if [[ "${FORCE}" == "1" ]]; then
+    command+=(--force)
+  fi
+  "${command[@]}"
 done
