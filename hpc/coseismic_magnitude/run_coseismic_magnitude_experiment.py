@@ -35,7 +35,6 @@ DEFAULT_REGIONS: dict[str, dict[str, Any]] = {
         "horizontal_pga_g": 0.50,
         "vertical_pga_g": 0.20,
         "grid_spacing_m": 30.0,
-        "observed_comparison": True,
     },
     "eastern_gorkha": {
         "label": "Eastern Gorkha",
@@ -44,7 +43,6 @@ DEFAULT_REGIONS: dict[str, dict[str, Any]] = {
         "horizontal_pga_g": 0.50,
         "vertical_pga_g": 0.20,
         "grid_spacing_m": 30.0,
-        "observed_comparison": False,
     },
 }
 
@@ -171,7 +169,6 @@ def _load_regions(path: Path | None) -> dict[str, dict[str, Any]]:
         spec["horizontal_pga_g"] = float(spec["horizontal_pga_g"])
         spec["vertical_pga_g"] = float(spec["vertical_pga_g"])
         spec["grid_spacing_m"] = float(spec.get("grid_spacing_m", 30.0))
-        spec["observed_comparison"] = bool(spec.get("observed_comparison", False))
         inventory = dict(spec.get("inventory", {}))
         for key, value in inventory.items():
             if key.endswith("_name") or value is None:
@@ -308,18 +305,11 @@ def _command(
         "kde_bundle": "--kde-bundle",
         "kde_inventory": "--kde-inventory",
         "kde_zonal_stats": "--kde-zonal-stats",
-        "coseismic_inventory": "--roback-inventory",
-        "postseismic_inventory": "--jones-inventory",
-        "mapped_inventory": "--mapped-inventory",
-        "mapped_zonal_stats": "--mapped-zonal-stats",
-        "mapped_coseismic_name": "--mapped-coseismic-name",
-        "mapped_postseismic_name": "--mapped-postseismic-name",
     }
     for key, option in option_by_key.items():
         if inventory.get(key) is not None:
             command.extend((option, str(inventory[key])))
-    if not spec["observed_comparison"]:
-        command.append("--skip-observed-comparison")
+    command.append("--skip-observed-comparison")
     if args.force:
         command.append("--overwrite-output")
     if args.disable_kde:
@@ -393,106 +383,6 @@ def _emit_launcher_progress(stage: str, **details: Any) -> None:
     )
 
 
-def _optional_float(row: dict[str, str], *names: str) -> float | str:
-    for name in names:
-        value = row.get(name)
-        if value not in (None, ""):
-            return float(value)
-    return ""
-
-
-def _observed_population_rows(
-    regions: dict[str, dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Return normalized observed landslide populations for notebook analysis."""
-    rows: list[dict[str, Any]] = []
-    defaults = {
-        "coseismic_inventory": PROJECT_ROOT / "input_data/nepal/Roback2017_ZonalStats_west.csv",
-        "postseismic_inventory": PROJECT_ROOT / "input_data/nepal/Jones2021_LS_ASM_DEMZoneClip.csv",
-        "mapped_inventory": PROJECT_ROOT / "input_data/nepal/measuredLandslides_all.csv",
-        "mapped_zonal_stats": PROJECT_ROOT / "input_data/nepal/measuredLandslides_all_ZonalStats.csv",
-    }
-    for region_id, spec in regions.items():
-        if not spec.get("observed_comparison", False):
-            continue
-        inventory = spec.get("inventory", {})
-        paths = {
-            key: Path(inventory.get(key, default))
-            for key, default in defaults.items()
-        }
-        coseismic_name = inventory.get(
-            "mapped_coseismic_name", "Roback2017_Gorkha"
-        )
-        postseismic_name = inventory.get(
-            "mapped_postseismic_name", "Jones2021_ASM"
-        )
-
-        for index, item in enumerate(_read_csv(paths["coseismic_inventory"]), 1):
-            rows.append(
-                {
-                    "region_id": region_id,
-                    "region_label": spec["label"],
-                    "inventory": coseismic_name,
-                    "record_role": "event_inventory",
-                    "event": "gorkha_mainshock",
-                    "event_type": "earthquake",
-                    "observation_year": 2015,
-                    "landslide_id": item.get("OID_", index),
-                    "area_m2": _optional_float(item, "Area_m2"),
-                    "elevation_m": _optional_float(item, "mean_elev"),
-                    "slope_deg": _optional_float(item, "Mean_slope", "mean_slope"),
-                    "aspect_deg": _optional_float(item, "Mean_aspect", "mean_aspect"),
-                }
-            )
-
-        for index, item in enumerate(_read_csv(paths["postseismic_inventory"]), 1):
-            year = int(float(item["Monsoon_Ye"]))
-            rows.append(
-                {
-                    "region_id": region_id,
-                    "region_label": spec["label"],
-                    "inventory": postseismic_name,
-                    "record_role": "event_inventory",
-                    "event": f"monsoon_{year}",
-                    "event_type": "storm",
-                    "observation_year": year,
-                    "landslide_id": item.get("OBJECTID", item.get("OID_", index)),
-                    "area_m2": _optional_float(item, "SHAPE_Area"),
-                    "elevation_m": "",
-                    "slope_deg": "",
-                    "aspect_deg": "",
-                }
-            )
-
-        mapped = _read_csv(paths["mapped_inventory"])
-        source_by_oid = {
-            int(float(item["OID"])): item["name"]
-            for item in mapped
-            if item.get("OID") and item.get("name")
-        }
-        for index, item in enumerate(_read_csv(paths["mapped_zonal_stats"]), 1):
-            oid = int(float(item.get("FID", item.get("OID", item.get("OID_")))))
-            if source_by_oid.get(oid) != postseismic_name:
-                continue
-            rows.append(
-                {
-                    "region_id": region_id,
-                    "region_label": spec["label"],
-                    "inventory": postseismic_name,
-                    "record_role": "terrain_inventory",
-                    "event": "postseismic_all",
-                    "event_type": "storm",
-                    "observation_year": "",
-                    "landslide_id": oid,
-                    "area_m2": _optional_float(item, "Area_m2"),
-                    "elevation_m": _optional_float(item, "Elevation_mean"),
-                    "slope_deg": _optional_float(item, "Slope_deg_mean"),
-                    "aspect_deg": _optional_float(item, "Aspect_deg_median"),
-                }
-            )
-    return rows
-
-
 def _collate(
     output_root: Path,
     regions: dict[str, dict[str, Any]],
@@ -501,7 +391,6 @@ def _collate(
     intact_cohesion_pa: float,
 ) -> None:
     tidy_rows: list[dict[str, Any]] = []
-    comparison_rows: list[dict[str, Any]] = []
     model_population_rows: list[dict[str, Any]] = []
     by_branch: dict[tuple[str, str, str], dict[str, dict[str, str]]] = {}
     mainshock_by_branch: dict[tuple[str, str, str], dict[str, str]] = {}
@@ -581,21 +470,8 @@ def _collate(
                                 "aspect_deg": float(selected["mean_aspect"]),
                             }
                         )
-                comparison_path = branch / "roback_jones_event_comparison.csv"
-                if comparison_path.exists():
-                    comparison_rows.extend(
-                        {**branch_metadata, **row}
-                        for row in _read_csv(comparison_path)
-                    )
-
     _write_csv(output_root / "magnitude_experiment_summary.csv", tidy_rows)
     _write_csv(output_root / "model_landslide_population.csv", model_population_rows)
-    observed_population_rows = _observed_population_rows(regions)
-    if observed_population_rows:
-        _write_csv(
-            output_root / "observed_landslide_population.csv",
-            observed_population_rows,
-        )
 
     control_level = next(
         name for name, multiplier in pga_levels if multiplier == 0.0
@@ -646,10 +522,6 @@ def _collate(
                         )
                     response_rows.append(output)
     _write_csv(output_root / "coseismic_magnitude_response.csv", response_rows)
-    if comparison_rows:
-        _write_csv(
-            output_root / "observed_inventory_comparison.csv", comparison_rows
-        )
 
 
 def main() -> None:
@@ -713,8 +585,6 @@ def main() -> None:
             "event_summary": "magnitude_experiment_summary.csv",
             "matched_response": "coseismic_magnitude_response.csv",
             "model_population": "model_landslide_population.csv",
-            "observed_population": "observed_landslide_population.csv",
-            "observed_distances": "observed_inventory_comparison.csv",
             "snapshots": "<region>/<cohesion>/<pga>/gorkha_sequence_snapshots.npz",
             "paper_map_bundle": (
                 "<region>/<cohesion>/<pga>/"

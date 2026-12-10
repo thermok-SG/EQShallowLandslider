@@ -6,17 +6,10 @@
     "horizontal_pga_g": 0.5,
     "vertical_pga_g": 0.2,
     "grid_spacing_m": 30.0,
-    "observed_comparison": true,
     "inventory": {
       "kde_bundle": "${EQSL_WORKSPACE}/input_data/nepal/measured_data.pkl",
       "kde_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv",
-      "kde_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
-      "coseismic_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/Roback2017_ZonalStats_west.csv",
-      "postseismic_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/Jones2021_LS_ASM_DEMZoneClip.csv",
-      "mapped_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv",
-      "mapped_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
-      "mapped_coseismic_name": "Roback2017_Gorkha",
-      "mapped_postseismic_name": "Jones2021_ASM"
+      "kde_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv"
     }
   },
   "eastern_gorkha": {
@@ -26,17 +19,10 @@
     "horizontal_pga_g": 0.5,
     "vertical_pga_g": 0.2,
     "grid_spacing_m": 30.0,
-    "observed_comparison": true,
     "inventory": {
       "kde_bundle": "${EQSL_WORKSPACE}/input_data/nepal/measured_data.pkl",
       "kde_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv",
-      "kde_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
-      "coseismic_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/Roback2017_ZonalStats_east.csv",
-      "postseismic_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/Jones2021_LS_ASM_DEMZoneClip.csv",
-      "mapped_inventory": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all.csv",
-      "mapped_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv",
-      "mapped_coseismic_name": "Roback2017_Gorkha",
-      "mapped_postseismic_name": "Jones2021_ASM"
+      "kde_zonal_stats": "${EQSL_PROJECT_DIR}/input_data/nepal/measuredLandslides_all_ZonalStats.csv"
     }
   }
 }

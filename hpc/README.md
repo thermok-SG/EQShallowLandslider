@@ -157,15 +157,12 @@ input_data/dem/
 └── SRTMGL1_27.799999999999997_85.8_27.96_86.0.asc
 ```
 
-The tracked comparison tables live under the main checkout:
+The tracked KDE source tables live under the main checkout:
 
 ```text
 input_data/nepal/
 ├── measuredLandslides_all.csv
-├── measuredLandslides_all_ZonalStats.csv
-├── Roback2017_ZonalStats_east.csv
-├── Roback2017_ZonalStats_west.csv
-└── Jones2021_LS_ASM_DEMZoneClip.csv
+└── measuredLandslides_all_ZonalStats.csv
 ```
 
 The KDE bundle is machine-local data at
@@ -175,9 +172,10 @@ that bundle when it exists, and reconstructs it from the tracked CSVs only when
 it is absent. The separate DEMs under `hpc/workspace/input_data/dem/` belong to
 the full-Nepal workflows and are not used by this subregion experiment.
 The tracked region configuration is
-`hpc/configs/coseismic_magnitude_regions.json`. Both regional Roback tables
-are enabled; the common Jones and mapped-population files supply the
-postseismic and KDE inputs.
+`hpc/configs/coseismic_magnitude_regions.json`. Its inventory section contains
+only the KDE bundle and the two CSVs needed to construct that bundle. Roback,
+Jones, and the mapped terrain inventories are analysis data: the HPC launcher
+does not pass, validate, read, compare, or plot them.
 
 Submit from the main repository root:
 
@@ -213,8 +211,9 @@ bash hpc/submit_coseismic_magnitude.sh
 Rerunning the wrapper is restart-safe: a branch is reused only when its event
 summary, parameter manifest, and every event-level selected-landslide table
 exist. The collation output includes the event summary, matched response,
-modeled and observed landslide populations, and experiment manifest required
-by the paper notebook.
+modeled landslide population, and experiment manifest required by the paper
+notebook. The notebook loads observed inventories locally and performs every
+observed-data comparison after the HPC outputs have been transferred.
 
 Each branch also writes
 `gorkha_sequence_iverson_paper_map_bundle.npz`. This compact transfer product
@@ -223,11 +222,6 @@ for the first and final postseismic selected failures, local grid coordinates,
 and event names. The complete snapshot NPZ can therefore remain on the HPC.
 Branch completion requires this compact bundle, so older outputs are rerun
 rather than silently reused.
-
-Modeled events are retained even when the observed inventory has no record for
-the corresponding year. Such comparison rows are marked
-`observed_year_unavailable`, and every observed value and distance is written
-as `NaN`. Missing inventory years are never interpreted as zero landslides.
 
 SPACE runs during each inter-trigger geomorphic gap, not during the discrete
 earthquake or storm calculation. Every event row in
