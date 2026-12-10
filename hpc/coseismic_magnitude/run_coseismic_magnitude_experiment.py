@@ -349,7 +349,6 @@ def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 def _branch_analysis_complete(
     branch: Path,
     expected_post_monsoons: int | None = None,
-    require_observed_comparison: bool = False,
 ) -> bool:
     """Return whether a branch contains the requested event horizon and files."""
     summary = branch / SUMMARY_NAME
@@ -370,10 +369,6 @@ def _branch_analysis_complete(
         if expected_last_event not in event_names or expected_last_event not in parameter_events:
             return False
     if not (branch / "gorkha_sequence_iverson_paper_map_bundle.npz").exists():
-        return False
-    if require_observed_comparison and not (
-        branch / "roback_jones_event_comparison.csv"
-    ).exists():
         return False
     return bool(rows) and all(
         (
@@ -779,7 +774,6 @@ def main() -> None:
             if _branch_analysis_complete(
                 branch,
                 args.post_monsoons,
-                require_observed_comparison=spec["observed_comparison"],
             ) and not args.force:
                 print(f"Reusing completed branch: {summary}", flush=True)
                 _emit_launcher_progress("branch_reused", **progress_details)
@@ -810,7 +804,6 @@ def main() -> None:
         _branch_analysis_complete(
             _branch_dir(args.output_root, region, failed_level, pga_level),
             args.post_monsoons,
-            require_observed_comparison=regions[region]["observed_comparison"],
         )
         for region in regions
         for failed_level, _ in failed_cohesion_levels
@@ -824,9 +817,6 @@ def main() -> None:
             if not _branch_analysis_complete(
                 _branch_dir(args.output_root, region, failed_level, pga_level),
                 args.post_monsoons,
-                require_observed_comparison=regions[region][
-                    "observed_comparison"
-                ],
             )
         ]
         if missing:

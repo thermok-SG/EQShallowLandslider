@@ -224,11 +224,10 @@ and event names. The complete snapshot NPZ can therefore remain on the HPC.
 Branch completion requires this compact bundle, so older outputs are rerun
 rather than silently reused.
 
-The Jones inventory contains year-resolved records through 2017 but no 2018
-record. The 2018 modeled monsoon is retained in every model and map output;
-its observed-comparison row is explicitly marked `observed_year_unavailable`
-with blank observed values. Missing inventory years are never interpreted as
-zero landslides.
+Modeled events are retained even when the observed inventory has no record for
+the corresponding year. Such comparison rows are marked
+`observed_year_unavailable`, and every observed value and distance is written
+as `NaN`. Missing inventory years are never interpreted as zero landslides.
 
 SPACE runs during each inter-trigger geomorphic gap, not during the discrete
 earthquake or storm calculation. Every event row in

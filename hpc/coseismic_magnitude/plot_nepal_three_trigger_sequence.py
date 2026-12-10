@@ -2185,20 +2185,20 @@ def _write_inventory_comparisons(
                             "Jones et al. (2021); no inventory record for "
                             f"{observation_year}"
                         ),
-                        "observed_regions": "",
+                        "observed_regions": np.nan,
                         "model_regions": len(selected),
-                        "observed_median_area_m2": "",
+                        "observed_median_area_m2": np.nan,
                         "model_median_area_m2": (
                             float(selected["area"].median())
                             if len(selected)
                             else np.nan
                         ),
-                        "area_ks": "",
-                        "area_wasserstein_normalized": "",
-                        "elevation_ks": "",
-                        "elevation_wasserstein_normalized": "",
-                        "slope_ks": "",
-                        "slope_wasserstein_normalized": "",
+                        "area_ks": np.nan,
+                        "area_wasserstein_normalized": np.nan,
+                        "elevation_ks": np.nan,
+                        "elevation_wasserstein_normalized": np.nan,
+                        "slope_ks": np.nan,
+                        "slope_wasserstein_normalized": np.nan,
                     }
                 )
                 continue
