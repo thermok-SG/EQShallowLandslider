@@ -2155,6 +2155,7 @@ def _write_inventory_comparisons(
             {
                 "hydrology_model": model,
                 "comparison_population": "25 Apr 2015 mainshock model vs pooled observed seismic inventory",
+                "comparison_status": "available",
                 "observed_source": f"Roback et al. (2018), {args.roback_inventory.stem} (includes aftershock period)",
                 "observed_regions": len(roback),
                 "model_regions": seismic_selected,
@@ -2171,8 +2172,36 @@ def _write_inventory_comparisons(
         for item in snapshots:
             if item["event_type"] != "storm":
                 continue
-            observed = jones_by_year[item["observation_year"]]
             selected = item["properties"].loc[item["properties"]["selected"]]
+            observation_year = item["observation_year"]
+            observed = jones_by_year.get(observation_year)
+            if observed is None:
+                comparison_rows.append(
+                    {
+                        "hydrology_model": model,
+                        "comparison_population": f"{observation_year} monsoon",
+                        "comparison_status": "observed_year_unavailable",
+                        "observed_source": (
+                            "Jones et al. (2021); no inventory record for "
+                            f"{observation_year}"
+                        ),
+                        "observed_regions": "",
+                        "model_regions": len(selected),
+                        "observed_median_area_m2": "",
+                        "model_median_area_m2": (
+                            float(selected["area"].median())
+                            if len(selected)
+                            else np.nan
+                        ),
+                        "area_ks": "",
+                        "area_wasserstein_normalized": "",
+                        "elevation_ks": "",
+                        "elevation_wasserstein_normalized": "",
+                        "slope_ks": "",
+                        "slope_wasserstein_normalized": "",
+                    }
+                )
+                continue
             observed_areas = np.asarray(
                 [float(row["SHAPE_Area"]) for row in observed]
             )
@@ -2183,7 +2212,8 @@ def _write_inventory_comparisons(
             comparison_rows.append(
                 {
                     "hydrology_model": model,
-                    "comparison_population": f"{item['observation_year']} monsoon",
+                    "comparison_population": f"{observation_year} monsoon",
+                    "comparison_status": "available",
                     "observed_source": "Jones et al. (2021)",
                     "observed_regions": len(observed),
                     "model_regions": len(selected),
